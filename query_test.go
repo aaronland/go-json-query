@@ -2,9 +2,37 @@ package query
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"testing"
+	"time"
 )
+
+func TestMatchesContextErrors(t *testing.T) {
+	var flags QueryFlags
+	if err := flags.Set("name=campus"); err != nil {
+		t.Fatal(err)
+	}
+	qs := &QuerySet{Mode: QUERYSET_MODE_ANY, Queries: flags}
+	body := []byte(`{"name":"campus"}`)
+
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, stop := context.WithDeadline(context.Background(), time.Unix(0, 0))
+	defer stop()
+
+	for _, ctx := range []context.Context{canceled, expired} {
+		matched, err := Matches(ctx, qs, body)
+		if matched || !errors.Is(err, ctx.Err()) {
+			t.Errorf("Matches = (%v, %v), want (false, %v)", matched, err, ctx.Err())
+		}
+	}
+
+	matched, err := Matches(context.Background(), qs, []byte("{}"))
+	if matched || err != nil {
+		t.Errorf("missing path: Matches = (%v, %v), want (false, nil)", matched, err)
+	}
+}
 
 func TestMatches(t *testing.T) {
 

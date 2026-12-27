@@ -45,13 +45,11 @@ func (q *Query) String() string {
 }
 
 // Matches compares the set of queries in 'qs' against a JSON record ('body') and returns true or false depending on whether or not some or all of those queries are matched successfully.
+// If the context is canceled or its deadline expires, Matches returns false and ctx.Err().
 func Matches(ctx context.Context, qs *QuerySet, body []byte) (bool, error) {
 
-	select {
-	case <-ctx.Done():
-		return false, nil
-	default:
-		// pass
+	if err := ctx.Err(); err != nil {
+		return false, err
 	}
 
 	queries := qs.Queries
@@ -70,6 +68,10 @@ func Matches(ctx context.Context, qs *QuerySet, body []byte) (bool, error) {
 
 		rsp := gjson.GetBytes(body, q.Path)
 
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+
 		if !rsp.Exists() {
 
 			logger.Log(ctx, LevelTrace, "MISSING path")
@@ -81,6 +83,10 @@ func Matches(ctx context.Context, qs *QuerySet, body []byte) (bool, error) {
 		}
 
 		for _, r := range rsp.Array() {
+
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
 
 			// logger.Log(ctx, LevelTrace, "TEST candidate", "index", idx, "candidate", r.String())
 

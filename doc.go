@@ -7,7 +7,7 @@
 //		"flag"
 //		"fmt"
 //		"github.com/aaronland/go-json-query"
-//		"io"
+//		"log"
 //		"os"
 //		"strings"
 //	)
@@ -35,12 +35,15 @@
 //
 //		for _, path := range paths {
 //
-//			fh, _ := os.Open(path)
-//			defer fh.Close()
+//			body, err := os.ReadFile(path)
+//			if err != nil {
+//				log.Fatal(err)
+//			}
 //
-//			body, _ := io.ReadAll(fh)
-//
-//			matches, _ := query.Matches(ctx, qs, body)
+//			matches, err := query.Matches(ctx, qs, body)
+//			if err != nil {
+//				log.Fatalf("Failed to query %q: %v", path, err)
+//			}
 //
 //			fmt.Printf("%s\t%t\n", path, matches)
 //		}
